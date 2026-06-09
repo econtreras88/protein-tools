@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>MultiFASTA Amino Acid Composition</title>
+
+<style>
+body{
+    font-family: Arial;
+    max-width:1200px;
+    margin:auto;
+    padding:20px;
+}
+
+table{
+    border-collapse:collapse;
+    margin-top:20px;
+    width:100%;
+    font-size:12px;
+}
+
+th,td{
+    border:1px solid #ccc;
+    padding:5px;
+    text-align:center;
+}
+
+th{
+    background:#f2f2f2;
+}
+
+button{
+    padding:10px 20px;
+    margin-top:10px;
+}
+</style>
+</head>
+<body>
+
+<h1>Protein Amino Acid Composition Calculator</h1>
+
+<input type="file" id="fastaFile" accept=".fasta,.fa,.txt">
+
+<br><br>
+
+<button onclick="analyzeFile()">
+Analizar MultiFASTA
+</button>
+
+<div id="results"></div>
+
+<script>
+
+const AA = [
+"A","R","N","D","C",
+"Q","E","G","H","I",
+"L","K","M","F","P",
+"S","T","W","Y","V"
+];
+
+function parseFasta(text){
+
+    const entries = [];
+    const blocks = text.split(">");
+
+    for(let block of blocks){
+
+        block = block.trim();
+
+        if(block.length===0) continue;
+
+        const lines = block.split("\n");
+
+        const header = lines[0];
+
+        const sequence = lines
+            .slice(1)
+            .join("")
+            .replace(/\s/g,"")
+            .toUpperCase();
+
+        entries.push({
+            header,
+            sequence
+        });
+    }
+
+    return entries;
+}
+
+function composition(seq){
+
+    const result = {};
+
+    for(let aa of AA){
+
+        const count =
+            [...seq].filter(x=>x===aa).length;
+
+        result[aa]=count;
+    }
+
+    return result;
+}
+
+function analyzeFile(){
+
+    const file =
+        document.getElementById("fastaFile").files[0];
+
+    if(!file){
+        alert("Seleccione un archivo FASTA");
+        return;
+    }
+
+    const reader = new FileReader();
+
+    reader.onload = function(e){
+
+        const proteins =
+            parseFasta(e.target.result);
+
+        let html = "";
+
+        proteins.forEach(p => {
+
+            const comp =
+                composition(p.sequence);
+
+            html += `
+            <h3>${p.header}</h3>
+            <p>Length: ${p.sequence.length}</p>
+
+            <table>
+            <tr>
+                <th>AA</th>
+                <th>Count</th>
+                <th>%</th>
+            </tr>
+            `;
+
+            for(let aa of AA){
+
+                const count = comp[aa];
+
+                const pct =
+                    (
+                        count*100/
+                        p.sequence.length
+                    ).toFixed(2);
+
+                html += `
+                <tr>
+                    <td>${aa}</td>
+                    <td>${count}</td>
+                    <td>${pct}</td>
+                </tr>
+                `;
+            }
+
+            html += "</table><br>";
+        });
+
+        document.getElementById("results")
+            .innerHTML = html;
+    };
+
+    reader.readAsText(file);
+}
+
+</script>
+
+</body>
+</html>
